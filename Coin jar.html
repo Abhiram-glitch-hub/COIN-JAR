@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Coin Jar — Daily Savings</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #2c1810 0%, #4a2c1a 50%, #6b3e26 100%);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(12px);
+    border-radius: 24px;
+    padding: 32px;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,215,0,0.15);
+  }
+  h1 {
+    text-align: center;
+    font-size: 1.6rem;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #c9a961;
+    font-size: 0.85rem;
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ====== Jar ====== */
+  .jar-wrap {
+    position: relative;
+    width: 220px;
+    height: 280px;
+    margin: 0 auto 20px;
+  }
+  .jar-svg { width: 100%; height: 100%; overflow: visible; }
+  .jar-glass {
+    fill: rgba(255,255,255,0.04);
+    stroke: rgba(255,215,0,0.4);
+    stroke-width: 2;
+  }
+  .jar-lid {
+    fill: #8b6f47;
+    stroke: #5a4528;
+    stroke-width: 2;
+  }
+  .jar-fill {
+    transition: y 0.8s cubic-bezier(0.34, 1.56, 0.64, 1),
+                height 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .jar-shine {
+    fill: rgba(255,255,255,0.15);
+  }
+  .percent-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2rem;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    pointer-events: none;
+  }
+
+  /* Coin drop animation */
+  .coin {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffe066, #d4a017);
+    box-shadow: 0 0 10px rgba(255,215,0,0.6), inset -2px -2px 4px rgba(0,0,0,0.2);
+    pointer-events: none;
+    animation: coinDrop 1s ease-in forwards;
+  }
+  @keyframes coinDrop {
+    0% { top: -30px; opacity: 1; transform: rotate(0deg); }
+    70% { opacity: 1; }
+    100% { top: 180px; opacity: 0; transform: rotate(720deg); }
+  }
+
+  /* ====== Stats ====== */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: rgba(0,0,0,0.25);
+    padding: 14px;
+    border-radius: 12px;
+    text-align: center;
+  }
+  .stat .value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #ffd700;
+  }
+  .stat .label {
+    font-size: 0.75rem;
+    color: #c9a961;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+  .stat.streak .value { color: #ff8c42; }
+
+  /* ====== Input ====== */
+  .input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  input[type="number"], input[type="text"] {
+    flex: 1;
+    padding: 12px 14px;
+    border: 1px solid rgba(255,215,0,0.2);
+    background: rgba(0,0,0,0.3);
+    color: #fff;
+    border-radius: 10px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: #ffd700; }
+  button {
+    padding: 12px 18px;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.2s;
+  }
+  button:hover { transform: translateY(-2px); }
+  button:active { transform: translateY(0); }
+  .btn-add {
+    background: linear-gradient(135deg, #ffd700, #d4a017);
+    color: #2c1810;
+    min-width: 90px;
+  }
+  .btn-small {
+    background: rgba(255,255,255,0.1);
+    color: #eee;
+    font-size: 0.85rem;
+    padding: 6px 12px;
+  }
+  .goal-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+  .goal-row label {
+    font-size: 0.85rem;
+    color: #c9a961;
+    white-space: nowrap;
+  }
+
+  /* ====== History ====== */
+  .history {
+    background: rgba(0,0,0,0.25);
+    border-radius: 12px;
+    padding: 12px;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  .history h3 {
+    font-size: 0.8rem;
+    color: #c9a961;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 4px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.9rem;
+  }
+  .entry:last-child { border-bottom: none; }
+  .entry .amt { color: #ffd700; font-weight: 600; }
+  .entry .meta { color: #aaa; font-size: 0.8rem; }
+  .entry .del {
+    background: none;
+    border: none;
+    color: #666;
+    cursor: pointer;
+    padding: 2px 6px;
+    font-size: 1rem;
+  }
+  .entry .del:hover { color: #ff6b6b; transform: none; }
+  .empty { color: #666; font-style: italic; text-align: center; padding: 10px; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🏺 Coin Jar</h1>
+  <div class="subtitle">Daily Savings Tracker</div>
+
+  <!-- Jar Visual -->
+  <div class="jar-wrap" id="jarWrap">
+    <svg class="jar-svg" viewBox="0 0 220 280">
+      <defs>
+        <linearGradient id="coinGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffe066"/>
+          <stop offset="100%" stop-color="#b8860b"/>
+        </linearGradient>
+        <clipPath id="jarClip">
+          <path d="M 40 60 Q 40 55 45 55 L 175 55 Q 180 55 180 60 L 180 80 Q 200 90 200 120 L 200 250 Q 200 270 180 270 L 40 270 Q 20 270 20 250 L 20 120 Q 20 90 40 80 Z"/>
+        </clipPath>
+      </defs>
+      <!-- Jar body -->
+      <path class="jar-glass" d="M 40 60 Q 40 55 45 55 L 175 55 Q 180 55 180 60 L 180 80 Q 200 90 200 120 L 200 250 Q 200 270 180 270 L 40 270 Q 20 270 20 250 L 20 120 Q 20 90 40 80 Z"/>
+      <!-- Fill (clipped to jar) -->
+      <g clip-path="url(#jarClip)">
+        <rect class="jar-fill" id="jarFill" x="20" y="270" width="180" height="0" fill="url(#coinGrad)"/>
+      </g>
+      <!-- Shine -->
+      <path class="jar-shine" d="M 35 100 Q 30 150 35 220" stroke="rgba(255,255,255,0.2)" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- Lid -->
+      <rect class="jar-lid" x="35" y="40" width="150" height="18" rx="3"/>
+      <rect class="jar-lid" x="45" y="30" width="130" height="12" rx="2"/>
+    </svg>
+    <div class="percent-label" id="percentLabel">0%</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="value" id="totalValue">$0.00</div>
+      <div class="label">Saved</div>
+    </div>
+    <div class="stat streak">
+      <div class="value" id="streakValue">0 🔥</div>
+      <div class="label">Day Streak</div>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-row">
+    <input type="number" id="amountInput" placeholder="Amount (e.g. 5.00)" step="0.01" min="0.01">
+    <button class="btn-add" id="addBtn">+ Add</button>
+  </div>
+
+  <div class="goal-row">
+    <label>Goal: $</label>
+    <input type="number" id="goalInput" step="1" min="1" value="1000">
+    <button class="btn-small" id="setGoalBtn">Set</button>
+  </div>
+
+  <!-- History -->
+  <div class="history">
+    <h3>Recent Savings</h3>
+    <div id="historyList"><div class="empty">Your jar is empty. Add your first coin!</div></div>
+  </div>
+</div>
+
+<script>
+// ====== State ======
+const STORAGE_KEY = 'coinJar_v1';
+let state = {
+  entries: [],        // { id, amount, date (ISO), time }
+  goal: 1000,
+  streak: 0,
+  lastSaveDate: null  // YYYY-MM-DD
+};
+
+// ====== Persistence ======
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = { ...state, ...JSON.parse(raw) };
+  } catch (e) {}
+}
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ====== Helpers ======
+const $ = id => document.getElementById(id);
+const totalEl = $('totalValue');
+const streakEl = $('streakValue');
+const percentEl = $('percentLabel');
+const jarFill = $('jarFill');
+const historyList = $('historyList');
+const amountInput = $('amountInput');
+const goalInput = $('goalInput');
+const jarWrap = $('jarWrap');
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+function yesterdayStr() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+function fmtMoney(n) {
+  return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function getTotal() {
+  return state.entries.reduce((s, e) => s + e.amount, 0);
+}
+
+// ====== Render ======
+function render() {
+  const total = getTotal();
+  const pct = Math.min(100, (total / state.goal) * 100);
+
+  totalEl.textContent = fmtMoney(total);
+  streakEl.textContent = state.streak + ' 🔥';
+  percentEl.textContent = Math.round(pct) + '%';
+
+  // Jar fill: jar body spans y=80..270 (190px tall). Fill rises from bottom.
+  const maxFillHeight = 190;
+  const fillHeight = (pct / 100) * maxFillHeight;
+  const fillY = 270 - fillHeight;
+  jarFill.setAttribute('y', fillY);
+  jarFill.setAttribute('height', fillHeight);
+
+  goalInput.value = state.goal;
+
+  // History
+  if (state.entries.length === 0) {
+    historyList.innerHTML = '<div class="empty">Your jar is empty. Add your first coin!</div>';
+  } else {
+    historyList.innerHTML = state.entries.slice().reverse().slice(0, 20).map(e => `
+      <div class="entry">
+        <div>
+          <div class="amt">+${fmtMoney(e.amount)}</div>
+          <div class="meta">${e.date} · ${e.time}</div>
+        </div>
+        <button class="del" data-id="${e.id}" title="Remove">×</button>
+      </div>
+    `).join('');
+  }
+}
+
+// ====== Coin Animation ======
+function dropCoin() {
+  const coin = document.createElement('div');
+  coin.className = 'coin';
+  coin.style.left = (90 + Math.random() * 40) + 'px';
+  jarWrap.appendChild(coin);
+  setTimeout(() => coin.remove(), 1000);
+}
+
+// ====== Actions ======
+function addAmount() {
+  const raw = amountInput.value.trim();
+  const amount = parseFloat(raw);
+  if (!amount || amount <= 0) {
+    amountInput.focus();
+    return;
+  }
+
+  const now = new Date();
+  const today = todayStr();
+  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  // Update streak
+  if (state.lastSaveDate === today) {
+    // Already saved today — streak unchanged
+  } else if (state.lastSaveDate === yesterdayStr()) {
+    state.streak += 1;
+  } else {
+    state.streak = 1;
+  }
+  state.lastSaveDate = today;
+
+  state.entries.push({
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+    amount: Math.round(amount * 100) / 100,
+    date: today,
+    time: timeStr
+  });
+
+  save();
+  amountInput.value = '';
+  dropCoin();
+  setTimeout(dropCoin, 150);
+  setTimeout(dropCoin, 300);
+  render();
+}
+
+function removeEntry(id) {
+  state.entries = state.entries.filter(e => e.id !== id);
+  // Recompute streak from entries (simple approach: count unique consecutive days ending today/yesterday)
+  recomputeStreak();
+  save();
+  render();
+}
+
+function recomputeStreak() {
+  if (state.entries.length === 0) {
+    state.streak = 0;
+    state.lastSaveDate = null;
+    return;
+  }
+  const uniqueDays = [...new Set(state.entries.map(e => e.date))].sort().reverse();
+  const today = todayStr();
+  const yesterday = yesterdayStr();
+
+  if (uniqueDays[0] !== today && uniqueDays[0] !== yesterday) {
+    state.streak = 0;
+    state.lastSaveDate = null;
+    return;
+  }
+
+  let streak = 1;
+  for (let i = 0; i < uniqueDays.length - 1; i++) {
+    const d1 = new Date(uniqueDays[i]);
+    const d2 = new Date(uniqueDays[i + 1]);
+    const diff = (d1 - d2) / (1000 * 60 * 60 * 24);
+    if (Math.round(diff) === 1) streak++;
+    else break;
+  }
+  state.streak = streak;
+  state.lastSaveDate = uniqueDays[0];
+}
+
+function setGoal() {
+  const g = parseFloat(goalInput.value);
+  if (!g || g <= 0) return;
+  state.goal = Math.round(g * 100) / 100;
+  save();
+  render();
+}
+
+// ====== Events ======
+$('addBtn').addEventListener('click', addAmount);
+amountInput.addEventListener('keydown', e => { if (e.key === 'Enter') addAmount(); });
+$('setGoalBtn').addEventListener('click', setGoal);
+goalInput.addEventListener('keydown', e => { if (e.key === 'Enter') setGoal(); });
+historyList.addEventListener('click', e => {
+  if (e.target.classList.contains('del')) {
+    removeEntry(e.target.dataset.id);
+  }
+});
+
+// ====== Init ======
+load();
+render();
+</script>
+</body>
+</html>
